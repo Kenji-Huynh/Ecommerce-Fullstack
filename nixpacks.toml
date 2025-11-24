@@ -27,6 +27,7 @@ cmds = [
   'cd backend && php artisan key:generate --force',
   'cd backend && php artisan config:cache',
   'cd backend && php artisan route:cache'
+  ,'cd backend && php artisan migrate --force'
 ]
 
 [start]
