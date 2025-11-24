@@ -68,7 +68,7 @@ RUN mkdir -p \
     storage/framework/views \
     storage/logs \
     storage/app/public \
-    && chmod -R 775 storage bootstrap/cache
+    && chmod -R 777 storage bootstrap/cache
 
 # Run Laravel optimization commands
 RUN php artisan package:discover --ansi
