@@ -58,4 +58,4 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 EXPOSE 8080
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
-/* Dockerfile intentionally disabled for Nixpacks deployments.
+
