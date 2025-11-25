@@ -18,7 +18,10 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'], // Cho phép tất cả origins để test
+    'allowed_origins' => [
+    env('FRONTEND_URL', 'http://localhost:5173'),
+    'https://ecommerce-fullstack-kohl-five.vercel.app'
+],
 
     'allowed_origins_patterns' => [],
 
@@ -28,6 +31,6 @@ return [
 
     'max_age' => 0,
 
-    'supports_credentials' => false, // Đổi thành false vì không dùng cookies
+    'supports_credentials' => true, 
 
 ];
