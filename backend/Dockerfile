@@ -1,68 +1,33 @@
-# Multi-stage build for Laravel on Render
-FROM php:8.3-fpm-alpine AS base
+FROM php:8.3-fpm
 
-# Install system dependencies
-RUN apk update && apk add --no-cache \
-    curl \
-    zip \
-    unzip \
+# Install OS packages and PHP extensions
+RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
-    postgresql-client \
-    mysql-client \
-    libzip \
-    libpng \
-    libjpeg-turbo \
-    freetype \
-    oniguruma \
-    libpq
-
-# Install build dependencies (needed for compiling PHP extensions)
-RUN apk add --no-cache --virtual .build-deps \
-    libzip-dev \
+    unzip \
+    curl \
     libpng-dev \
-    libjpeg-turbo-dev \
-    freetype-dev \
-    oniguruma-dev \
-    postgresql-dev
-
-# Configure and install PHP extensions
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
-    pdo_mysql \
-    pdo_pgsql \
-    pgsql \
-    mbstring \
+    libjpeg-dev \
+    libfreetype6-dev \
+    libonig-dev \
+    libzip-dev \
     zip \
-    gd \
-    fileinfo
-
-# Remove build dependencies to reduce image size
-RUN apk del .build-deps
+    nginx \
+    ca-certificates \
+    && docker-php-ext-configure gd --with-jpeg --with-freetype \
+    && docker-php-ext-install -j$(nproc) pdo_mysql mbstring zip gd fileinfo bcmath \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Set working directory
-WORKDIR /app
+WORKDIR /var/www/html
 
-# Copy composer files first (for layer caching)
+# Copy composer files first (layer cache)
 COPY composer.json composer.lock ./
 
-# Install PHP dependencies
-RUN COMPOSER_ALLOW_SUPERUSER=1 composer install \
-    --no-dev \
-    --no-interaction \
-    --no-progress \
-    --prefer-dist \
-    --optimize-autoloader \
-    --no-scripts
-
-# Copy application code
-COPY . .
-
-# Create required directories
-RUN mkdir -p \
-    bootstrap/cache \
+# Create storage/cache directories before Composer runs
+RUN mkdir -p bootstrap/cache \
     storage/framework/cache/data \
     storage/framework/sessions \
     storage/framework/views \
@@ -70,15 +35,27 @@ RUN mkdir -p \
     storage/app/public \
     && chmod -R 777 storage bootstrap/cache
 
-# Run Laravel optimization commands
-RUN php artisan package:discover --ansi
+# Install PHP dependencies (do not run scripts during install)
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
-# Copy entrypoint script
-COPY docker-entrypoint.sh /usr/local/bin/
+# Copy application code
+COPY . .
+
+# Ensure directories and permissions (again after copy)
+RUN mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs storage/app/public \
+    && chmod -R 777 storage bootstrap/cache
+
+# Run Laravel package discovery now that files and cache paths exist
+RUN php artisan package:discover --ansi || true
+
+# Copy nginx config
+COPY nginx.conf /etc/nginx/sites-available/default
+
+# Copy entrypoint
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# Expose port
 EXPOSE 8080
 
-# Use entrypoint to run migrations before starting server
-ENTRYPOINT ["docker-entrypoint.sh"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+/* Dockerfile intentionally disabled for Nixpacks deployments.

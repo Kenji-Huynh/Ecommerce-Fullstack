@@ -7,6 +7,8 @@ nixPkgs = [
 	'php83Extensions.zip',
 	'php83Extensions.pdo',
 	'php83Extensions.pdo_mysql',
+	'php83Extensions.pdo_pgsql',
+	'php83Extensions.pgsql',
 	'php83Extensions.gd',
 	'php83Extensions.fileinfo',
 	'php83Extensions.tokenizer'
@@ -17,15 +19,8 @@ cmds = ['COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --prefer-dist --no
 
 [phases.build]
 cmds = [
-	'mkdir -p bootstrap/cache',
-	'mkdir -p storage/framework/cache/data',
-	'mkdir -p storage/framework/sessions',
-	'mkdir -p storage/framework/views',
-	'php artisan package:discover --ansi',
-  'php artisan key:generate --force',
-  'php artisan config:cache',
-  'php artisan route:cache'
+	'mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/public'
 ]
 
 [start]
-cmd = 'php artisan serve --host=0.0.0.0 --port=$PORT'
+cmd = 'sh start-server.sh'
